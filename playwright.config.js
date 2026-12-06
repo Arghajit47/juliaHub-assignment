@@ -28,6 +28,7 @@ export default defineConfig({
     ["list"],
     ["html", { open: "never" }], // Keep the default 'list' reporter or use any other you prefer
     ["json", { outputFile: "results.json" }],
+    ["@arghajit/playwright-pulse-report", { outputDir: "pulse-report-local" }],
     [
       "@arghajit/dummy",
       {
