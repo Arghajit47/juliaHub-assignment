@@ -1,0 +1,105 @@
+name: Pulse 0.3.6 Local-Build Verification
+
+# Verifies the LOCAL 0.3.6 build (vendored tarball - NOT published to npm):
+#   job A: green run -> step-summary renders on the run page
+#   job B: set2 run (S4 newly-broken + 2 flaky) -> pulse-gate MUST fail the job
+#   job C: gate must PASS when policy allows (max-flaky 3, skip-drift)
+on:
+  push:
+    branches: [test]
+  pull_request:
+    branches: [test]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  green-run:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+      - name: Start mock server
+        run: |
+          node mock-server/server.js &
+          for i in $(seq 1 30); do curl -sf http://localhost:8931/ >/dev/null && break; sleep 1; done
+      - name: Run green baseline and archive
+        run: |
+          node ./node_modules/@playwright/test/cli.js test tests/scenarios.spec.js --config=playwright-pulse.config.js
+          npx generate-report --outputDir pulse-report-local
+      - name: Step summary (pulse-notify)
+        run: npx pulse-notify --step-summary --outputDir pulse-report-local
+      - name: Upload pulse report (0.3.6 local build)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pulse-report-green
+          path: pulse-report-local/
+          retention-days: 7
+
+  gate-blocks-regression:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+      - name: Start mock server
+        run: |
+          node mock-server/server.js &
+          for i in $(seq 1 30); do curl -sf http://localhost:8931/ >/dev/null && break; sleep 1; done
+      - name: Run A baseline green plus S3 flake and archive
+        run: |
+          node ./node_modules/@playwright/test/cli.js test tests/scenarios.spec.js --config=playwright-pulse.config.js
+          npx generate-report --outputDir pulse-report-local
+      - name: Run B set2 S4 newly broken plus S5 flake and archive
+        run: |
+          SCENARIO_MODE=set2 node ./node_modules/@playwright/test/cli.js test tests/scenarios.spec.js --config=playwright-pulse.config.js || true
+          npx generate-report --outputDir pulse-report-local
+      - name: pulse-gate MUST fail (newly broken plus flaky over default budget)
+        run: npx pulse-gate --outputDir pulse-report-local
+
+  gate-passes-clean:
+    runs-on: ubuntu-24.04
+    needs: gate-blocks-regression
+    if: always()
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Playwright browsers
+        run: npx playwright install chromium
+      - name: Start mock server
+        run: |
+          node mock-server/server.js &
+          for i in $(seq 1 30); do curl -sf http://localhost:8931/ >/dev/null && break; sleep 1; done
+      - name: Run A green baseline and archive
+        run: |
+          node ./node_modules/@playwright/test/cli.js test tests/scenarios.spec.js --config=playwright-pulse.config.js
+          npx generate-report --outputDir pulse-report-local
+      - name: Run B green again S3 flaky within budget and archive
+        run: |
+          node ./node_modules/@playwright/test/cli.js test tests/scenarios.spec.js --config=playwright-pulse.config.js
+          npx generate-report --outputDir pulse-report-local
+      - name: pulse-gate MUST pass (flaky within budget, skip drift)
+        run: npx pulse-gate --outputDir pulse-report-local --max-flaky 3 --skip-drift
+
+      - name: PR comment (pulse-notify)
+        if: github.event_name == 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx pulse-notify --pr-comment --outputDir pulse-report-local --pr ${{ github.event.pull_request.number }}

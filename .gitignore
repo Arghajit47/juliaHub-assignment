@@ -3,3 +3,10 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+pulse-report/
+.env
+monocart-report/
+tests/comet-chat.spec.js
+assets/comet-chat-users.json
+# pulse 0.3.6 local verification artifacts
+pulse-report-local/
