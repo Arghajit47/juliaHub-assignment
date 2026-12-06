@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   green-run:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,7 +45,7 @@ jobs:
           retention-days: 7
 
   gate-blocks-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -71,7 +71,7 @@ jobs:
         run: npx pulse-gate --outputDir pulse-report-local
 
   gate-passes-clean:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: gate-blocks-regression
     if: always()
     steps:
