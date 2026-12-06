@@ -65,7 +65,7 @@ jobs:
           npx generate-report --outputDir pulse-report-local
       - name: Run B set2 S4 newly broken plus S5 flake and archive
         run: |
-          SCENARIO_MODE=set2 node ./node_modules/@playwright/test/cli.js test tests/scenarios.spec.js --config=playwright-pulse.config.js
+          SCENARIO_MODE=set2 node ./node_modules/@playwright/test/cli.js test tests/scenarios.spec.js --config=playwright-pulse.config.js || true
           npx generate-report --outputDir pulse-report-local
       - name: pulse-gate MUST fail (newly broken plus flaky over default budget)
         run: npx pulse-gate --outputDir pulse-report-local
