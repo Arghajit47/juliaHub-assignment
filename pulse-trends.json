@@ -1,0 +1,13 @@
+[
+  {
+    "timestamp": "2026-12-18T19:33:40.361Z",
+    "branch": "",
+    "total": 67,
+    "passed": 32,
+    "failed": 7,
+    "skipped": 27,
+    "flaky": 1,
+    "passRatePct": 49.3,
+    "durationMs": 67813
+  }
+]
